@@ -32,7 +32,7 @@ test('all packaged icon files are valid PNGs at the expected manifest dimensions
 });
 test('README uses public name and a valid bundled screenshot',()=>{
  const s=fs.readFileSync(path.join(root,'README.md'),'utf8');
- assert.equal(s.split('\n')[0],'# '+name);
+ assert.equal(s.split(/\r?\n/)[0],'# '+name);
  assert.ok(s.includes('(docs/preview.webp)'));
  assert.ok(fs.statSync(path.join(root,'docs/preview.webp')).size>0);
 });

@@ -1,7 +1,9 @@
 'use strict';
-importScripts('core.js');
-importScripts('supplemental.js');
-importScripts('capture-worker.js');
+if(typeof importScripts==='function'){
+  importScripts('core.js');
+  importScripts('supplemental.js');
+  importScripts('capture-worker.js');
+}
 const C=FKBrowserCore;
 const EXTRAS=C.supplementalCatalog(FKSupplementalCatalog);
 const LEGACY='https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/';

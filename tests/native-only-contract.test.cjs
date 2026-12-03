@@ -6,7 +6,10 @@ const read=f=>fs.readFileSync(path.join(ext,f),'utf8');
 test('manifest loads native-only theme, no separate stage or lyrics replica',()=>{
  const m=JSON.parse(read('manifest.json'));
  assert.equal(m.version,'0.4.8');
- assert.deepEqual(m.permissions,['storage','activeTab','tabCapture','offscreen']);
+ assert.deepEqual(m.permissions,['storage','activeTab']);
+ assert.deepEqual(m.background.scripts,['core.js','supplemental.js','capture-worker.js','worker.js']);
+ assert.equal(m.background.service_worker,'worker.js');
+ assert.equal(m.browser_specific_settings.gecko.strict_min_version,'128.0');
  assert.deepEqual(m.host_permissions,['https://raw.githubusercontent.com/*']);
  const isolated=m.content_scripts.find(s=>s.world==='ISOLATED');
  assert.deepEqual(isolated.js,['bridge.js','search.js','theme.js','wave-decoration.js','stage-visual.js','native-visual.js','audio-router.js']);

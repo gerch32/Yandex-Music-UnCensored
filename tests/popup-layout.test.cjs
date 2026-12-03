@@ -73,17 +73,21 @@ test('popup retains unique DOM hooks, keyboard-accessible native controls and al
   assert.match(css,/prefers-reduced-motion\s*:\s*reduce/,'reduced motion preference retained');
   assert.match(html,/<script\s+src=["']popup\.js["']/i);
 });
-test('stage capture permissions are limited to active-tab audio; playback injection remains unchanged',()=>{
+test('Firefox MV3 background and playback injection remain compatible',()=>{
   assert.equal(manifest.manifest_version,3);
   assert.equal(manifest.action.default_popup,'popup.html');
-  assert.deepEqual(manifest.permissions,['storage','activeTab','tabCapture','offscreen']);
+  assert.deepEqual(manifest.permissions,['storage','activeTab']);
+  assert.deepEqual(manifest.background.scripts,['core.js','supplemental.js','capture-worker.js','worker.js']);
+  assert.equal(manifest.background.service_worker,'worker.js');
+  assert.equal(manifest.browser_specific_settings.gecko.strict_min_version,'128.0');
   assert.deepEqual(manifest.host_permissions,['https://raw.githubusercontent.com/*']);
   assert.deepEqual(manifest.optional_permissions||[],[]);
   assert.deepEqual(manifest.optional_host_permissions||[],[]);
   assert.ok(!manifest.externally_connectable);
   assert.ok(!manifest.web_accessible_resources);
   const matches=['ru','com','kz','by','uz'].map(tld=>`https://music.yandex.${tld}/*`);
-  assert.deepEqual(manifest.content_scripts,[
+  const scripts=manifest.content_scripts.map(({matches,js,run_at,world,css})=>({matches,js,run_at,world,...(css?{css}:{})}));
+  assert.deepEqual(scripts,[
     {matches,js:['bridge.js','search.js','theme.js','wave-decoration.js','stage-visual.js','native-visual.js','audio-router.js'],run_at:'document_start',world:'ISOLATED',css:['theme.css','wave-decoration.css','native-visual.css']},
     {matches,js:['core.js','player.js'],run_at:'document_start',world:'MAIN'}
   ]);

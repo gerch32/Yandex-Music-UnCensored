@@ -80,7 +80,7 @@ const prefKeys=['themeEnabled','stageMode','stageIntensity','stageParticles'];
 const prefs={themeEnabled:true,stageMode:'cover',stageIntensity:65,stageParticles:false};
 const revisions=Object.fromEntries(prefKeys.map(key=>[key,0]));
 const pending=new Set();
-let prefsLoading=true, stageBusy=false, captureActive=false, activeTabId=null, checkingTab=true;
+let prefsLoading=true, stageBusy=false, captureActive=false, captureSupported=false, activeTabId=null, checkingTab=true;
 let nativeState=null, nativeQueried=false, nativeRevision=0, diagnosticsBusy=false, nativePoll=null;
 function normalizePref(key,value){
   if(key==='themeEnabled')return value===true||value===undefined;
@@ -116,15 +116,15 @@ function renderSettings(){
   $('stageParticles').disabled=prefsLoading||pending.has('stageParticles');
 }
 function renderStage(){
-  const blocked=checkingTab||stageBusy||activeTabId===null||prefsLoading||pending.has('themeEnabled');
+  const blocked=checkingTab||stageBusy||activeTabId===null||prefsLoading||pending.has('themeEnabled')||!captureSupported;
   $('stageCapture').disabled=blocked;
   $('waveDiagnostics').disabled=checkingTab||activeTabId===null||diagnosticsBusy;
   $('waveDiagnostics').setAttribute('aria-busy',String(diagnosticsBusy));
   $('stageCapture').textContent=captureActive?'Отключить звук':'Подключить звук';
   $('stageCapture').setAttribute('aria-pressed',String(captureActive));
   $('stageCapture').setAttribute('aria-busy',String(stageBusy));
-  $('stageHint').hidden=!checkingTab&&!stageBusy&&activeTabId!==null&&!captureActive;
-  $('stageHint').textContent=checkingTab?'Проверяем вкладку…':stageBusy?'Выполняем…':activeTabId===null?'Открой Яндекс Музыку в активной вкладке.':captureActive?'Звук подключён.':'Звук не подключён.';
+  $('stageHint').hidden=!checkingTab&&!stageBusy&&activeTabId!==null&&!captureActive&&captureSupported;
+  $('stageHint').textContent=checkingTab?'Проверяем вкладку…':stageBusy?'Выполняем…':!captureSupported?'Захват звука вкладки не поддерживается в этом браузере.':activeTabId===null?'Открой Яндекс Музыку в активной вкладке.':captureActive?'Звук подключён.':'Звук не подключён.';
 }
 chrome.storage?.onChanged?.addListener((changes,area)=>{
   if(area!=='local')return;
@@ -211,6 +211,7 @@ async function currentMusicTab(){
 }
 async function requestCapture(type,tabId){
   const res=await chrome.runtime.sendMessage({type,tabId});
+  captureSupported=res?.captureSupported===true;
   if(res?.tabId===tabId&&typeof res.active==='boolean')captureActive=res.active;
   if(!res?.ok||res.tabId!==tabId||typeof res.active!=='boolean')throw Error(res?.error||'Не удалось проверить звук');
 }

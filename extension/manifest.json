@@ -2,19 +2,33 @@
   "manifest_version": 3,
   "name": "Yandex-Music-UnCensored",
   "version": "0.4.8",
-  "description": "Антицензура, восстановленные треки и оформление штатного интерфейса Яндекс Музыки.",
-  "minimum_chrome_version": "116",
+  "description": "Firefox-адаптация проекта Iakovyt/Yandex-Music-UnCensored для штатного интерфейса Яндекс Музыки.",
   "permissions": [
     "storage",
-    "activeTab",
-    "tabCapture",
-    "offscreen"
+    "activeTab"
   ],
   "host_permissions": [
     "https://raw.githubusercontent.com/*"
   ],
   "background": {
+    "scripts": [
+      "core.js",
+      "supplemental.js",
+      "capture-worker.js",
+      "worker.js"
+    ],
     "service_worker": "worker.js"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "yandex-music-uncensored@extension.local",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
   },
   "action": {
     "default_popup": "popup.html",

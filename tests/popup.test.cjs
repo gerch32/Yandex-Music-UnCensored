@@ -32,7 +32,7 @@ function fixture(overrides={}){
       if(msg.type.startsWith('stage-capture-')){
         if(msg.type==='stage-capture-start')captureActive=true;
         if(msg.type==='stage-capture-stop')captureActive=false;
-        return {ok:true,active:captureActive,tabId:msg.tabId};
+        return {ok:true,active:captureActive,tabId:msg.tabId,captureSupported:true};
       }
       return {...data};
     }},
@@ -212,7 +212,7 @@ test('mode selection explicitly enables Atmosphere in the same preference write'
 test('popup does not offer a separate musical overlay or send its message',()=>{
   assert.doesNotMatch(markup,/id="stageOpen"|Отдельный музыкальный экран/);
   assert.doesNotMatch(source,/stage-open|openStage/);
-  assert.match(markup,/полноэкранном режиме Яндекса/);
+  assert.match(markup,/Firefox не поддерживает захват звука вкладки/);
 });
 test('explicit sound button starts and stops native tab capture without opening stage',async()=>{
   const f=fixture({query:musicTab,initialStorage:{themeEnabled:false}});await f.flush();
@@ -235,6 +235,13 @@ test('music stage and capture reject non-Yandex active tabs',async()=>{
   assert.equal(f.messages.length,0);
   assert.deepEqual(f.calls,[{type:'status'}]);
 });
+test('unsupported Firefox tab capture is disabled with an explanatory status',async()=>{
+  const f=fixture({query:musicTab,runtime:(msg,data)=>msg.type==='stage-capture-status'?
+    {ok:false,active:false,tabId:11,captureSupported:false,error:'Захват звука вкладки этим браузером не поддерживается'}:{...data}});
+  await f.flush();
+  assert.equal(f.elements.get('stageCapture').disabled,true);
+  assert.match(f.elements.get('stageHint').textContent,/не поддерживается/i);
+});
 test('stage preference write failure rolls back only the relevant value',async()=>{
   const f=fixture({initialStorage:{themeEnabled:false},setStorage:async()=>{throw Error('Storage unavailable')}});await f.flush();
   await f.fire('modePulse','click');
@@ -245,8 +252,8 @@ test('stage preference write failure rolls back only the relevant value',async()
 });
 test('capture failure shows error and allows retry',async()=>{
   const f=fixture({query:musicTab,runtime:(msg,data)=>msg.type==='stage-capture-status'?
-    {ok:true,active:false,tabId:11}:msg.type==='stage-capture-start'?
-    {ok:false,active:false,tabId:11,error:'Нет разрешения'}:{...data}});
+    {ok:true,active:false,tabId:11,captureSupported:true}:msg.type==='stage-capture-start'?
+    {ok:false,active:false,tabId:11,captureSupported:true,error:'Нет разрешения'}:{...data}});
   await f.flush();await f.fire('stageCapture','click');
   assert.equal(f.elements.get('stageCapture').disabled,false);
   assert.equal(f.elements.get('stageCapture').textContent,'Подключить звук');
