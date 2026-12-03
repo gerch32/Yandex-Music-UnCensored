@@ -12,7 +12,7 @@
  const fromPage=s=>s?.id===chrome.runtime.id&&idOk(s.tab?.id)&&s.frameId===0&&site(s.url);
  const fromOffscreen=s=>own(s)&&s.url===chrome.runtime.getURL(OFF)&&typeof s.documentId==='string';
  const tokenOk=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{16,80}$/.test(s);
- function result(ok,tabId,error){const r={ok,active:!!(current?.phase==='active'&&!current.cancelled&&current.tabId===tabId),tabId:idOk(tabId)?tabId:null};if(error)r.error=error;return r}
+ function result(ok,tabId,error){const r={ok,active:!!(current?.phase==='active'&&!current.cancelled&&current.tabId===tabId),tabId:idOk(tabId)?tabId:null,captureSupported:api()};if(error)r.error=error;return r}
  function bounded(promise,ms){let timer;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Истекло время ожидания захвата')),ms)})]).finally(()=>clearTimeout(timer))}
  function queue(fn){const job=chain.then(fn,fn);chain=job.catch(()=>{});return job}
  function request(type,extra={}){return bounded(chrome.runtime.sendMessage({type:'stage-offscreen-'+type,target:'stage-offscreen',...extra}),type==='start'?10000:2500)}
@@ -90,7 +90,7 @@
  }
  function handle(msg,sender,send){
    if(!msg||!types.has(msg.type))return false;
-   if(!api()){send(result(false,msg.tabId,'Для захвата нужен Chrome 116 или новее'));return false}
+   if(!api()){send(result(false,msg.tabId,'Захват звука вкладки этим браузером не поддерживается'));return false}
    let work;
    if(msg.type===FRAME||msg.type===END){
      if(!fromOffscreen(sender)||msg.target!=='stage-worker'){send({ok:false});return false}work=spectrum(msg,sender)
